@@ -3,7 +3,7 @@
 A luminous, compact status line for Claude Code.
 
 ```text
-◆ demo  │  Opus 4.1 ⚡high  │  5h ▰▰▰▱▱ 62% ↻2h  │  7d ▰▰▰▰▱ 81% ↻3d11h  │  cx ▰▰▱▱▱ 43% 437k/1.0M  │  $12.35
+◆ demo  │  Opus 4.1 ⚡high  │  5h ▰▰▰▱▱ 62% ↻2h  │  7d ▰▰▰▰▱ 81% ↻3d11h  │  cx ▰▰▱▱▱ 43% 437k/1.0M  │  $12.35 │ +124/-18
 ```
 
 Claurora favors one polished interface over a collection of duplicated renderers. It parses Claude Code's payload once, performs at most one optional Git call, and hides unavailable values instead of presenting them as zero.

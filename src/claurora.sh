@@ -150,7 +150,7 @@ if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
   segment="${yellow}\$$(( cost_cents / 100 )).${cents}${reset}"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
-    segment+=" ${dim}edits${reset} ${green}+${added}${reset}${dim}/${reset}${red}-${removed}${reset}"
+    segment+=" ${dim}${separator}${reset} ${green}+${added}${reset}${dim}/${reset}${red}-${removed}${reset}"
   fi
   add_segment "$segment"
 fi

@@ -33,7 +33,7 @@ full='{
 }'
 
 actual=$(printf '%s' "$full" | render)
-expected="◆ demo  │  Opus 4.1 ⚡high  │  5h ▰▰▰▱▱ 62% ↻now  │  7d ▰▰▰▰▱ 81% ↻now  │  cx ▰▰▱▱▱ 43% 437k/1.0M  │  \$12.35 edits +124/-18  │  @reviewer"
+expected="◆ demo  │  Opus 4.1 ⚡high  │  5h ▰▰▰▱▱ 62% ↻now  │  7d ▰▰▰▰▱ 81% ↻now  │  cx ▰▰▱▱▱ 43% 437k/1.0M  │  \$12.35 │ +124/-18  │  @reviewer"
 assert_eq 'full payload' "$expected" "$actual"
 
 actual=$(printf '{}' | render)
