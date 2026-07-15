@@ -33,7 +33,7 @@ full='{
 }'
 
 actual=$(printf '%s' "$full" | render)
-expected="* demo  |  Opus 4.1 *high  |  5h 62% ~2h0m  |  7d 81% ~3d11h  |  ctx [##---] 43% 437k/1.0M  |  \$12.35 edits +124/-18  |  @reviewer"
+expected="* demo  |  Opus 4.1 *high  |  5h [###--] 62% ~2h0m  |  7d [####-] 81% ~3d11h  |  cx [##---] 43% 437k/1.0M  |  \$12.35 edits +124/-18  |  @reviewer"
 assert_eq 'full payload' "$expected" "$actual"
 
 actual=$(printf '{}' | render)
@@ -46,7 +46,7 @@ actual=$(printf '{"workspace":{"current_dir":"/tmp/bad\\nname"}}' | render)
 assert_eq 'control characters are removed' '* badname' "$actual"
 
 actual=$(printf '%s' "$full" | NO_COLOR=1 CLAURORA_ASCII=1 CLAURORA_NOW=1000 CLAURORA_DENSITY=compact "$script")
-expected='* demo  |  Opus 4.1 *high  |  5h 62%  |  7d 81%  |  ctx [##---] 43%  |  @reviewer'
+expected='* demo  |  Opus 4.1 *high  |  5h [###--] 62%  |  7d [####-] 81%  |  cx [##---] 43%  |  @reviewer'
 assert_eq 'compact density' "$expected" "$actual"
 
 printf 'ok — %d tests\n' "$passed"

@@ -111,8 +111,8 @@ progress_bar() {
 add_rate() {
   local label=$1 raw=$2 reset_at=$3 value
   to_int "$raw"; [[ -n $number ]] || return
-  value=$number; tone_for "$value"
-  segment="${dim}${label}${reset} ${tone}${value}%${reset}"
+  value=$number; tone_for "$value"; progress_bar "$value"
+  segment="${dim}${label} ${left}${tone}${bar}${dim}${right}${reset} ${tone}${value}%${reset}"
   if [[ $density != compact ]]; then
     countdown "$reset_at"
     [[ -n $countdown_text ]] && segment+=" ${dim}${cycle}${countdown_text}${reset}"
@@ -154,7 +154,7 @@ add_rate '7d' "$seven_used" "$seven_reset"
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
-  segment="${dim}ctx ${left}${tone}${bar}${dim}${right}${reset} ${tone}${context}%${reset}"
+  segment="${dim}cx ${left}${tone}${bar}${dim}${right}${reset} ${tone}${context}%${reset}"
   if [[ $density != compact && $context_tokens =~ ^[0-9]+$ && $context_max =~ ^[0-9]+$ && $context_max -gt 0 ]]; then
     format_tokens "$context_tokens"; current=$formatted
     format_tokens "$context_max"; segment+=" ${dim}${current}/${formatted}${reset}"
