@@ -12,7 +12,7 @@ CLAUDE_CONFIG_DIR=$tmp bash "$root/install.sh" >/dev/null
 test -x "$tmp/claurora.sh"
 test -f "$tmp/settings.json.claurora-backup"
 jq -e '.theme == "dark" and .statusLine.type == "command" and
-  .statusLine.refreshInterval == 10 and
+  .statusLine.refreshInterval == 60 and
   (.statusLine.command | contains("claurora.sh"))' "$tmp/settings.json" >/dev/null
 jq -e '.theme == "dark" and (has("statusLine") | not)' \
   "$tmp/settings.json.claurora-backup" >/dev/null

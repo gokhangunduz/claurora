@@ -36,7 +36,7 @@ cd claurora
 bash install.sh
 ```
 
-The installer creates `~/.claude/settings.json.claurora-backup` once and configures a ten-second refresh interval.
+The installer creates `~/.claude/settings.json.claurora-backup` once and configures a one-minute refresh interval.
 
 ## Develop
 

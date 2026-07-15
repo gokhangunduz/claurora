@@ -33,7 +33,7 @@ fi
 tmp=$(mktemp "${settings}.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 jq --arg command "bash \"$target\"" \
-  '.statusLine = {type: "command", command: $command, refreshInterval: 10}' \
+  '.statusLine = {type: "command", command: $command, refreshInterval: 60}' \
   "$settings" >"$tmp"
 mv "$tmp" "$settings"
 trap - EXIT
