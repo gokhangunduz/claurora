@@ -1,6 +1,6 @@
 # Claurora
 
-A luminous, compact status line for Claude Code.
+A luminous, compact status line for Claude Code, with a native companion layout for Codex CLI.
 
 ```text
 ◆ demo │ Opus 4.8 high │ 5h ▰▰▰▱▱ 62% ↻2h │ 7d ▰▰▰▰▱ 81% ↻3d11h │ cx ▰▰▱▱▱ 43% 437k/1.0M │ $12.35 │ +124/-18
@@ -16,17 +16,18 @@ Claurora favors one polished interface over a collection of duplicated renderers
 - Git branch, tracked-change indicator, and worktree identity
 - Session cost, edit counts, agent, and session name
 - Zero configuration and one opinionated interface
+- Automatic Claude Code and Codex CLI detection
 - Bash 3.2 compatibility for macOS
 
 ## Install
 
-Requires `bash` and `jq`; Git is optional.
+Requires `bash`. The Claude Code integration also requires `jq`; Git is optional.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gokhangunduz/claurora/main/install.sh | bash
 ```
 
-Restart Claude Code after installation.
+The installer detects the `claude` and `codex` commands and installs only the integrations that are present. If both are installed, both are configured in one run. Restart the detected apps afterward.
 
 To install from a clone:
 
@@ -36,7 +37,9 @@ cd claurora
 bash install.sh
 ```
 
-The installer creates `~/.claude/settings.json.claurora-backup` once and configures a one-minute refresh interval.
+Claude Code receives the full Claurora renderer and a one-minute refresh interval. The installer creates `~/.claude/settings.json.claurora-backup` once and removes active `ccline` files after Claurora is configured successfully.
+
+Codex CLI does not execute custom status-line commands. Claurora therefore uses Codex's native status-line API to install the closest clean equivalent: project, branch, model and reasoning level, five-hour and weekly usage, context, tokens, and branch changes. It writes through the official Codex app-server configuration protocol rather than editing TOML as text, and creates `~/.codex/config.toml.claurora-backup` once as an installation marker and safety copy.
 
 ## Aurora palette
 
@@ -67,6 +70,8 @@ The implementation follows the current [Claude Code status-line payload](https:/
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gokhangunduz/claurora/main/uninstall.sh | bash
 ```
+
+The uninstaller removes both detected integrations. On Codex it deletes only the two native status-line keys owned by Claurora; all other settings remain untouched.
 
 ## License
 

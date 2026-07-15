@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+[[ ${1:-} == app-server && ${2:-} == --stdio ]] || exit 2
+
+while IFS= read -r request; do
+  case $request in
+    *'"method":"initialize"'*)
+      printf '%s\n' '{"id":1,"result":{"userAgent":"codex-test","codexHome":"/tmp/test"}}'
+      ;;
+    *'"method":"config/batchWrite"'*)
+      printf '%s\n' "$request" >"$CODEX_RPC_LOG"
+      printf '%s\n' '{"id":2,"result":{"status":"ok","version":"test","filePath":"config.toml"}}'
+      ;;
+  esac
+done
