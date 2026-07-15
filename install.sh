@@ -6,6 +6,7 @@ repo='https://raw.githubusercontent.com/gokhangunduz/claurora/main'
 claude_dir=${CLAUDE_CONFIG_DIR:-"$HOME/.claude"}
 codex_dir=${CODEX_HOME:-"$HOME/.codex"}
 installed=''
+suffix=''
 
 if [[ -n ${BASH_SOURCE[0]:-} && -f ${BASH_SOURCE[0]} ]]; then
   root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -138,5 +139,8 @@ fi
 [[ $has_claude == false ]] || install_claude
 [[ $has_codex == false ]] || install_codex
 
+if [[ $installed == *+* ]]; then
+  suffix='s'
+fi
 printf 'Claurora installed for %s. Restart the installed app%s to activate it.\n' \
-  "$installed" "$([[ $installed == *+* ]] && printf 's' || true)"
+  "$installed" "$suffix"

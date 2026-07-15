@@ -8,6 +8,7 @@ target="$claude_dir/claurora.sh"
 settings="$claude_dir/settings.json"
 codex_backup="$codex_dir/config.toml.claurora-backup"
 removed=''
+suffix=''
 
 remove_claude() {
   local tmp
@@ -103,6 +104,9 @@ fi
 if [[ -z $removed ]]; then
   printf 'No Claurora installation was found.\n'
 else
+  if [[ $removed == *+* ]]; then
+    suffix='s'
+  fi
   printf 'Claurora removed from %s. Restart the affected app%s.\n' \
-    "$removed" "$([[ $removed == *+* ]] && printf 's' || true)"
+    "$removed" "$suffix"
 fi
