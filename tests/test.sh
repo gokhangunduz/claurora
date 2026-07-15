@@ -21,7 +21,7 @@ render() {
 
 full='{
   "workspace":{"current_dir":"/tmp/demo"},
-  "model":{"display_name":"Opus 4.1"},
+  "model":{"display_name":"Claude Opus 4.8 (1M context)"},
   "effort":{"level":"high"},
   "rate_limits":{
     "five_hour":{"used_percentage":62.8,"resets_at":1},
@@ -33,7 +33,7 @@ full='{
 }'
 
 actual=$(printf '%s' "$full" | render)
-expected="◆ demo  │  Opus 4.1 ⚡high  │  5h ▰▰▰▱▱ 62% ↻now  │  7d ▰▰▰▰▱ 81% ↻now  │  cx ▰▰▱▱▱ 43% 437k/1.0M  │  \$12.35 │ +124/-18  │  @reviewer"
+expected="◆ demo │ Opus 4.8 high │ 5h ▰▰▰▱▱ 62% ↻now │ 7d ▰▰▰▰▱ 81% ↻now │ cx ▰▰▱▱▱ 43% 437k/1.0M │ \$12.35 │ +124/-18 │ @reviewer"
 assert_eq 'full payload' "$expected" "$actual"
 
 actual=$(printf '{}' | render)

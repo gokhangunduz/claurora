@@ -46,12 +46,12 @@ else
   amber="${esc}38;5;220m"; orange="${esc}38;5;214m"; rose="${esc}38;5;204m"
 fi
 
-diamond='◆'; dirty='●'; bolt='⚡'; cycle='↻'; full='▰'; empty='▱'
+diamond='◆'; dirty='●'; cycle='↻'; full='▰'; empty='▱'
 separator='│'; worktree_icon='⑂'; agent_icon='@'
 
 out=''
 add_segment() {
-  if [[ -z $out ]]; then out=$1; else out+="  ${muted}${separator}${reset}  $1"; fi
+  if [[ -z $out ]]; then out=$1; else out+=" ${muted}${separator}${reset} $1"; fi
 }
 
 to_int() {
@@ -127,8 +127,10 @@ fi
 add_segment "$project"
 
 if [[ -n $model ]]; then
+  model=${model#Claude }
+  case $model in *' context)') model=${model%%' ('*} ;; esac
   segment="${lavender}${model}${reset}"
-  [[ -n $effort ]] && segment+=" ${gold}${bolt}${effort}${reset}"
+  [[ -n $effort ]] && segment+=" ${gold}${effort}${reset}"
   add_segment "$segment"
 fi
 
