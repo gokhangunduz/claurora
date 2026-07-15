@@ -33,20 +33,11 @@ IFS=$us read -r cwd model effort five_used five_reset seven_used seven_reset \
   context_used context_tokens context_max cost_cents added removed worktree session agent \
   <<<"$parsed"
 
-warn=${CLAURORA_WARN:-50}
-high=${CLAURORA_HIGH:-75}
-critical=${CLAURORA_CRITICAL:-90}
-density=${CLAURORA_DENSITY:-full}
-now=${CLAURORA_NOW:-${EPOCHSECONDS:-}}
+warn=50; high=75; critical=90
+now=${EPOCHSECONDS:-}
 [[ $now =~ ^[0-9]+$ ]] || now=$(date +%s)
 
-valid_percent() { [[ $1 =~ ^[0-9]+$ ]] && (( $1 >= 0 && $1 <= 100 )); }
-valid_percent "$warn" || warn=50
-valid_percent "$high" || high=75
-valid_percent "$critical" || critical=90
-(( warn <= high && high <= critical )) || { warn=50; high=75; critical=90; }
-
-if [[ -n ${NO_COLOR:-} || ${TERM:-} == dumb ]]; then
+if [[ ${TERM:-} == dumb ]]; then
   reset=''; dim=''; cyan=''; violet=''; green=''; yellow=''; orange=''; red=''
 else
   esc=$'\033['
@@ -55,13 +46,8 @@ else
   orange="${esc}38;5;208m"; red="${esc}38;5;203m"
 fi
 
-if [[ ${CLAURORA_ASCII:-0} == 1 ]]; then
-  diamond='*'; dirty='+'; bolt='*'; cycle='~'; full='#'; empty='-'; left='['; right=']'
-  separator='|'; worktree_icon='wt:'; agent_icon='@'
-else
-  diamond='◆'; dirty='●'; bolt='⚡'; cycle='↻'; full='▰'; empty='▱'; left=''; right=''
-  separator='│'; worktree_icon='⑂'; agent_icon='@'
-fi
+diamond='◆'; dirty='●'; bolt='⚡'; cycle='↻'; full='▰'; empty='▱'
+separator='│'; worktree_icon='⑂'; agent_icon='@'
 
 out=''
 add_segment() {
@@ -112,11 +98,9 @@ add_rate() {
   local label=$1 raw=$2 reset_at=$3 value
   to_int "$raw"; [[ -n $number ]] || return
   value=$number; tone_for "$value"; progress_bar "$value"
-  segment="${dim}${label} ${left}${tone}${bar}${dim}${right}${reset} ${tone}${value}%${reset}"
-  if [[ $density != compact ]]; then
-    countdown "$reset_at"
-    [[ -n $countdown_text ]] && segment+=" ${dim}${cycle}${countdown_text}${reset}"
-  fi
+  segment="${dim}${label} ${tone}${bar}${reset} ${tone}${value}%${reset}"
+  countdown "$reset_at"
+  [[ -n $countdown_text ]] && segment+=" ${dim}${cycle}${countdown_text}${reset}"
   add_segment "$segment"
 }
 
@@ -154,15 +138,15 @@ add_rate '7d' "$seven_used" "$seven_reset"
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
-  segment="${dim}cx ${left}${tone}${bar}${dim}${right}${reset} ${tone}${context}%${reset}"
-  if [[ $density != compact && $context_tokens =~ ^[0-9]+$ && $context_max =~ ^[0-9]+$ && $context_max -gt 0 ]]; then
+  segment="${dim}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
+  if [[ $context_tokens =~ ^[0-9]+$ && $context_max =~ ^[0-9]+$ && $context_max -gt 0 ]]; then
     format_tokens "$context_tokens"; current=$formatted
     format_tokens "$context_max"; segment+=" ${dim}${current}/${formatted}${reset}"
   fi
   add_segment "$segment"
 fi
 
-if [[ $density != compact && $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
+if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
   segment="${yellow}\$$(( cost_cents / 100 )).${cents}${reset}"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
@@ -172,6 +156,6 @@ if [[ $density != compact && $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; th
 fi
 
 [[ -n $agent ]] && add_segment "${cyan}${agent_icon}${agent}${reset}"
-[[ -n $session && $density != compact ]] && add_segment "${dim}${session}${reset}"
+[[ -n $session ]] && add_segment "${dim}${session}${reset}"
 
 printf '%s' "$out"

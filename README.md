@@ -15,7 +15,7 @@ Claurora favors one polished interface over a collection of duplicated renderers
 - Color-graded context gauge and token counts
 - Git branch, tracked-change indicator, and worktree identity
 - Session cost, edit counts, agent, and session name
-- Compact, ASCII, and `NO_COLOR` modes
+- Zero configuration and one opinionated interface
 - Bash 3.2 compatibility for macOS
 
 ## Install
@@ -37,19 +37,6 @@ bash install.sh
 ```
 
 The installer creates `~/.claude/settings.json.claurora-backup` once and configures a ten-second refresh interval.
-
-## Configuration
-
-Set variables before launching Claude Code:
-
-| Variable | Values | Default |
-| --- | --- | --- |
-| `CLAURORA_DENSITY` | `full`, `compact` | `full` |
-| `CLAURORA_ASCII` | `0`, `1` | `0` |
-| `CLAURORA_WARN` | `0`–`100` | `50` |
-| `CLAURORA_HIGH` | `0`–`100` | `75` |
-| `CLAURORA_CRITICAL` | `0`–`100` | `90` |
-| `NO_COLOR` | any non-empty value | unset |
 
 ## Develop
 
