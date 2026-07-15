@@ -38,12 +38,12 @@ now=${EPOCHSECONDS:-}
 [[ $now =~ ^[0-9]+$ ]] || now=$(date +%s)
 
 if [[ ${TERM:-} == dumb ]]; then
-  reset=''; dim=''; cyan=''; violet=''; green=''; yellow=''; orange=''; red=''
+  reset=''; muted=''; aqua=''; lavender=''; mint=''; gold=''; amber=''; orange=''; rose=''
 else
   esc=$'\033['
-  reset="${esc}0m"; dim="${esc}38;5;244m"; cyan="${esc}38;5;81m"
-  violet="${esc}38;5;141m"; green="${esc}38;5;114m"; yellow="${esc}38;5;221m"
-  orange="${esc}38;5;208m"; red="${esc}38;5;203m"
+  reset="${esc}0m"; muted="${esc}38;5;246m"; aqua="${esc}38;5;87m"
+  lavender="${esc}38;5;183m"; mint="${esc}38;5;84m"; gold="${esc}38;5;222m"
+  amber="${esc}38;5;220m"; orange="${esc}38;5;214m"; rose="${esc}38;5;204m"
 fi
 
 diamond='◆'; dirty='●'; bolt='⚡'; cycle='↻'; full='▰'; empty='▱'
@@ -51,7 +51,7 @@ separator='│'; worktree_icon='⑂'; agent_icon='@'
 
 out=''
 add_segment() {
-  if [[ -z $out ]]; then out=$1; else out+="  ${dim}${separator}${reset}  $1"; fi
+  if [[ -z $out ]]; then out=$1; else out+="  ${muted}${separator}${reset}  $1"; fi
 }
 
 to_int() {
@@ -59,10 +59,10 @@ to_int() {
 }
 
 tone_for() {
-  if (( $1 >= critical )); then tone=$red
+  if (( $1 >= critical )); then tone=$rose
   elif (( $1 >= high )); then tone=$orange
-  elif (( $1 >= warn )); then tone=$yellow
-  else tone=$green
+  elif (( $1 >= warn )); then tone=$amber
+  else tone=$mint
   fi
 }
 
@@ -98,14 +98,14 @@ add_rate() {
   local label=$1 raw=$2 reset_at=$3 value
   to_int "$raw"; [[ -n $number ]] || return
   value=$number; tone_for "$value"; progress_bar "$value"
-  segment="${dim}${label} ${tone}${bar}${reset} ${tone}${value}%${reset}"
+  segment="${muted}${label} ${tone}${bar}${reset} ${tone}${value}%${reset}"
   countdown "$reset_at"
-  [[ -n $countdown_text ]] && segment+=" ${dim}${cycle}${countdown_text}${reset}"
+  [[ -n $countdown_text ]] && segment+=" ${muted}${cycle}${countdown_text}${reset}"
   add_segment "$segment"
 }
 
 dir=${cwd%/}; dir=${dir##*/}; [[ -n $dir ]] || dir='~'
-project="${cyan}${diamond} ${dir}${reset}"
+project="${aqua}${diamond} ${dir}${reset}"
 
 branch=''; git_dirty=0; oid=''
 if [[ -n $cwd ]] && command -v git >/dev/null 2>&1; then
@@ -120,15 +120,15 @@ if [[ -n $cwd ]] && command -v git >/dev/null 2>&1; then
 fi
 if [[ $branch == '(detached)' ]]; then branch=${oid:0:7}; fi
 if [[ -n $branch ]]; then
-  project+=" ${dim}${branch}${reset}"
+  project+=" ${muted}${branch}${reset}"
   (( git_dirty )) && project+=" ${orange}${dirty}${reset}"
 fi
-[[ -n $worktree ]] && project+=" ${violet}${worktree_icon}${worktree}${reset}"
+[[ -n $worktree ]] && project+=" ${lavender}${worktree_icon}${worktree}${reset}"
 add_segment "$project"
 
 if [[ -n $model ]]; then
-  segment="${violet}${model}${reset}"
-  [[ -n $effort ]] && segment+=" ${yellow}${bolt}${effort}${reset}"
+  segment="${lavender}${model}${reset}"
+  [[ -n $effort ]] && segment+=" ${gold}${bolt}${effort}${reset}"
   add_segment "$segment"
 fi
 
@@ -138,24 +138,24 @@ add_rate '7d' "$seven_used" "$seven_reset"
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
-  segment="${dim}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
+  segment="${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
   if [[ $context_tokens =~ ^[0-9]+$ && $context_max =~ ^[0-9]+$ && $context_max -gt 0 ]]; then
     format_tokens "$context_tokens"; current=$formatted
-    format_tokens "$context_max"; segment+=" ${dim}${current}/${formatted}${reset}"
+    format_tokens "$context_max"; segment+=" ${muted}${current}/${formatted}${reset}"
   fi
   add_segment "$segment"
 fi
 
 if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
-  segment="${yellow}\$$(( cost_cents / 100 )).${cents}${reset}"
+  segment="${gold}\$$(( cost_cents / 100 )).${cents}${reset}"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
-    segment+=" ${dim}${separator}${reset} ${green}+${added}${reset}${dim}/${reset}${red}-${removed}${reset}"
+    segment+=" ${muted}${separator}${reset} ${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
   fi
   add_segment "$segment"
 fi
 
-[[ -n $agent ]] && add_segment "${cyan}${agent_icon}${agent}${reset}"
-[[ -n $session ]] && add_segment "${dim}${session}${reset}"
+[[ -n $agent ]] && add_segment "${aqua}${agent_icon}${agent}${reset}"
+[[ -n $session ]] && add_segment "${muted}${session}${reset}"
 
 printf '%s' "$out"

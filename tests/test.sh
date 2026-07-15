@@ -45,4 +45,13 @@ assert_eq 'invalid JSON is quiet' '' "$actual"
 actual=$(printf '{"workspace":{"current_dir":"/tmp/bad\\nname"}}' | render)
 assert_eq 'control characters are removed' '◆ badname' "$actual"
 
+colored=$(printf '%s' "$full" | TERM=xterm-256color "$script")
+for code in 246 87 183 84 222 220 214 204; do
+  [[ $colored == *$'\033[38;5;'"${code}m"* ]] || {
+    printf 'FAIL aurora palette: missing ANSI color %s\n' "$code" >&2
+    exit 1
+  }
+done
+passed=$(( passed + 1 ))
+
 printf 'ok — %d tests\n' "$passed"

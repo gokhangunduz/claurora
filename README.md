@@ -38,6 +38,21 @@ bash install.sh
 
 The installer creates `~/.claude/settings.json.claurora-backup` once and configures a one-minute refresh interval.
 
+## Aurora palette
+
+Claurora uses a dark-terminal palette with redundant state cues: usage is communicated by color, bar fill, and a numeric percentage rather than color alone.
+
+| Role | ANSI 256 | Hex |
+| --- | ---: | --- |
+| Muted labels | `246` | `#949494` |
+| Project aqua | `87` | `#5fffff` |
+| Model lavender | `183` | `#d7afff` |
+| Safe mint | `84` | `#5fff87` |
+| Cost and effort gold | `222` | `#ffd787` |
+| Warning amber | `220` | `#ffd700` |
+| High orange | `214` | `#ffaf00` |
+| Critical rose | `204` | `#ff5f87` |
+
 ## Develop
 
 ```bash
