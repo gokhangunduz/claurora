@@ -48,10 +48,10 @@ actual=$(printf '%s' '{
   "context_window":{"used_percentage":43},
   "cost":{"total_cost_usd":12.34},"session_name":"tasarim-yenilik"
 }' | TERM=dumb COLUMNS=46 "$script")
-expected='◆ demo
+expected="◆ demo
 tasarim-yenilik
-Opus 4.8 high │ $12.34
-cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%'
+Opus 4.8 high │ \$12.34
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%"
 assert_eq 'chat name gets its own row, meta and bars follow' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":99},"seven_day":{"used_percentage":90}},"context_window":{"used_percentage":89}}' | render)

@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
-
+#
 # Claurora — a compact, luminous status line for Claude Code.
-# Bash 3.2+ and jq. Git is optional.
+#
+# Reads Claude Code's status-line JSON on stdin and prints a stacked,
+# width-aware status line. Requires Bash 3.2+ and jq; Git is optional.
+# https://github.com/gokhangunduz/claurora
+#
+# Layout — each row folds onto more lines when narrower than $COLUMNS,
+# so nothing is ever truncated to "…":
+#
+#   ◆ project branch ●          project and Git
+#   session-name                chat name
+#   model effort │ +a/-r │ $c   model, edits, cost, agent
+#   cx … │ 5h … │ 7d …          context and rate-limit gauges
 
 set -uo pipefail
 
 command -v jq >/dev/null 2>&1 || exit 0
 
+# ── Parse ────────────────────────────────────────────────────────────
+# Extract every field in one jq pass, strip control characters, and join
+# with a unit separator we can safely split on with `read`.
 payload=$(cat)
 us=$'\x1f'
 parsed=$(jq -r '[
@@ -31,6 +45,9 @@ IFS=$us read -r cwd model effort five_used five_reset seven_used seven_reset con
   cost_cents added removed worktree session agent \
   <<<"$parsed"
 
+# ── Theme ────────────────────────────────────────────────────────────
+# Usage tone thresholds (percent) and the softened aurora palette. Colors
+# collapse to empty strings under `TERM=dumb` so tests can assert plain text.
 warn=50; high=75; critical=90
 now=${EPOCHSECONDS:-}
 [[ $now =~ ^[0-9]+$ ]] || now=$(date +%s)
@@ -47,25 +64,25 @@ fi
 diamond='◆'; dirty='●'; cycle='↻'; full='▰'; empty='▱'
 separator='│'; worktree_icon='⑂'; agent_icon='@'
 
-# Available width from Claude Code (v2.1.153+); fall back to a wide default so
-# each group stays on a single line when the terminal size is unknown.
+# ── Layout ───────────────────────────────────────────────────────────
+# Rows are built as ordered segments, then wrapped to the terminal width.
+# `meta` and `usage` are the two multi-segment rows; project and chat name
+# are single segments handled directly.
 cols=${COLUMNS:-}
-[[ $cols =~ ^[0-9]+$ && $cols -gt 0 ]] || cols=200
-
+[[ $cols =~ ^[0-9]+$ && $cols -gt 0 ]] || cols=200   # wide fallback when unknown
 sep=" ${muted}${separator}${reset} "; sep_w=3
 
-# The status line is stacked into rows with fixed breaks: project (with Git),
-# chat name, session meta (model, cost), then usage bars. Each row is laid out
-# independently and wraps to more physical lines when it would exceed the
-# terminal width, so nothing is ever truncated to "…".
 meta=(); usage=()
 add_meta() { meta[${#meta[@]}]=$1; }
 add_usage() { usage[${#usage[@]}]=$1; }
 
+# ── Helpers ──────────────────────────────────────────────────────────
+# Truncate a numeric (possibly fractional) string to an integer, or empty.
 to_int() {
   if [[ $1 =~ ^[0-9]+([.][0-9]+)?$ ]]; then number=${1%%.*}; else number=''; fi
 }
 
+# Pick a color for a usage percentage: mint → amber → orange → rose.
 tone_for() {
   if (( $1 >= critical )); then tone=$rose
   elif (( $1 >= high )); then tone=$orange
@@ -74,6 +91,7 @@ tone_for() {
   fi
 }
 
+# Format the time until a Unix epoch as a short countdown (e.g. 2h5m, 3d11h).
 countdown() {
   countdown_text=''
   to_int "$1"; [[ -n $number ]] || return
@@ -87,6 +105,7 @@ countdown() {
   fi
 }
 
+# Render a fixed-width bar for a 0–100 value, e.g. ▰▰▰▱▱.
 progress_bar() {
   local value=$1 width=${2:-5} filled i
   (( value < 0 )) && value=0
@@ -97,6 +116,7 @@ progress_bar() {
   done
 }
 
+# Append a "<label> <bar> <pct>% ↻reset" gauge to the usage row.
 add_rate() {
   local label=$1 raw=$2 reset_at=$3 value
   to_int "$raw"; [[ -n $number ]] || return
@@ -110,7 +130,7 @@ add_rate() {
 # Visible width of a segment: strip ANSI color codes, count remaining columns.
 visible_width() { local plain=${1//"$esc"[0-9;]*m/}; width=${#plain}; }
 
-# Greedy word-wrap the given segments to at most $cols columns per line.
+# Greedy word-wrap the given segments into `block`, at most $cols per line.
 wrap() {
   block=''
   local line='' line_w=0 seg
@@ -127,6 +147,8 @@ wrap() {
   [[ -n $line ]] && block+="$line"
 }
 
+# ── Build rows ───────────────────────────────────────────────────────
+# Project + Git: directory name, branch, a dot for tracked changes, worktree.
 dir=${cwd%/}; dir=${dir##*/}; [[ -n $dir ]] || dir='~'
 project="${aqua}${diamond} ${dir}${reset}"
 
@@ -152,6 +174,7 @@ fi
 session_line=''
 [[ -n $session ]] && session_line="${muted}${session}${reset}"
 
+# Meta row: model + effort, then edits and cost, then agent.
 if [[ -n $model ]]; then
   model=${model#Claude }
   case $model in *' context)') model=${model%%' ('*} ;; esac
@@ -160,15 +183,16 @@ if [[ -n $model ]]; then
   add_meta "$segment"
 fi
 
+# Usage row: context gauge first, then the 5h and 7d rate limits.
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
   add_usage "${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
 fi
-
 add_rate '5h' "$five_used" "$five_reset"
 add_rate '7d' "$seven_used" "$seven_reset"
 
+# Edits and cost only render when there is a session cost to report.
 if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
@@ -179,6 +203,8 @@ fi
 
 [[ -n $agent ]] && add_meta "${aqua}${agent_icon}${agent}${reset}"
 
+# ── Emit ─────────────────────────────────────────────────────────────
+# Stack the non-empty rows, each wrapped to width, separated by newlines.
 output=''
 append_block() {
   [[ -n $1 ]] || return
