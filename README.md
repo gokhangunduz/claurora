@@ -6,7 +6,7 @@ A luminous, compact status line for Claude Code.
 ◆ demo main
 my-chat
 Opus 4.8 high │ +124/-18 │ $12.35
-cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% ↻2h │ 7d ▰▰▰▰▱ 81% ↻3d11h
 ```
 
 Claurora favors one polished interface over a collection of duplicated renderers. It parses Claude Code's payload once, performs at most one optional Git call, and hides unavailable values instead of presenting them as zero.
@@ -16,7 +16,7 @@ The status line is stacked into rows — project and Git, then the chat name, th
 ## Highlights
 
 - Model and live effort level
-- Five-hour and seven-day usage bars
+- Five-hour and seven-day usage with reset countdowns
 - Color-graded context gauge
 - Git branch, tracked-change indicator, and worktree identity
 - Session cost, edit counts, agent, and session name
@@ -42,7 +42,7 @@ cd claurora
 bash install.sh
 ```
 
-Claurora uses a one-minute refresh interval. The installer creates `~/.claude/settings.json.claurora-backup` once and removes active `ccline` files after Claurora is configured successfully.
+Claurora uses a 15-second refresh interval so the reset countdowns stay current. The installer creates `~/.claude/settings.json.claurora-backup` once and removes active `ccline` files after Claurora is configured successfully.
 
 ## Aurora palette
 

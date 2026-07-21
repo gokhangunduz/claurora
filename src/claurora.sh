@@ -14,7 +14,9 @@ parsed=$(jq -r '[
   (.model.display_name // ""),
   (.effort.level // ""),
   (.rate_limits.five_hour.used_percentage // ""),
+  (.rate_limits.five_hour.resets_at // ""),
   (.rate_limits.seven_day.used_percentage // ""),
+  (.rate_limits.seven_day.resets_at // ""),
   (.context_window.used_percentage // ""),
   ((.cost.total_cost_usd // 0) * 100 | round),
   (.cost.total_lines_added // 0),
@@ -25,11 +27,13 @@ parsed=$(jq -r '[
 ] | map(tostring | gsub("[\u0000-\u001f\u007f]"; "")) | join("\u001f")' \
   <<<"$payload" 2>/dev/null) || exit 0
 
-IFS=$us read -r cwd model effort five_used seven_used context_used \
+IFS=$us read -r cwd model effort five_used five_reset seven_used seven_reset context_used \
   cost_cents added removed worktree session agent \
   <<<"$parsed"
 
 warn=50; high=75; critical=90
+now=${EPOCHSECONDS:-}
+[[ $now =~ ^[0-9]+$ ]] || now=$(date +%s)
 
 esc=$'\033['
 if [[ ${TERM:-} == dumb ]]; then
@@ -40,7 +44,7 @@ else
   amber="${esc}38;5;221m"; orange="${esc}38;5;215m"; rose="${esc}38;5;210m"
 fi
 
-diamond='◆'; dirty='●'; full='▰'; empty='▱'
+diamond='◆'; dirty='●'; cycle='↻'; full='▰'; empty='▱'
 separator='│'; worktree_icon='⑂'; agent_icon='@'
 
 # Available width from Claude Code (v2.1.153+); fall back to a wide default so
@@ -70,6 +74,19 @@ tone_for() {
   fi
 }
 
+countdown() {
+  countdown_text=''
+  to_int "$1"; [[ -n $number ]] || return
+  local remaining=$(( number - now )) minutes hours days
+  if (( remaining <= 0 )); then countdown_text='now'; return; fi
+  minutes=$(( remaining / 60 )); hours=$(( minutes / 60 )); days=$(( hours / 24 ))
+  hours=$(( hours % 24 )); minutes=$(( minutes % 60 ))
+  if (( days > 0 )); then countdown_text="${days}d${hours}h"
+  elif (( hours > 0 )); then countdown_text="${hours}h${minutes}m"
+  else countdown_text="${minutes}m"
+  fi
+}
+
 progress_bar() {
   local value=$1 width=${2:-5} filled i
   (( value < 0 )) && value=0
@@ -81,10 +98,12 @@ progress_bar() {
 }
 
 add_rate() {
-  local label=$1 raw=$2 value
+  local label=$1 raw=$2 reset_at=$3 value
   to_int "$raw"; [[ -n $number ]] || return
   value=$number; tone_for "$value"; progress_bar "$value"
   segment="${muted}${label} ${tone}${bar}${reset} ${tone}${value}%${reset}"
+  countdown "$reset_at"
+  [[ -n $countdown_text ]] && segment+=" ${muted}${cycle}${countdown_text}${reset}"
   add_usage "$segment"
 }
 
@@ -147,8 +166,8 @@ if [[ -n $number ]]; then
   add_usage "${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
 fi
 
-add_rate '5h' "$five_used"
-add_rate '7d' "$seven_used"
+add_rate '5h' "$five_used" "$five_reset"
+add_rate '7d' "$seven_used" "$seven_reset"
 
 if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"

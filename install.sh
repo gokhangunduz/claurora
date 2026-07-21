@@ -40,7 +40,7 @@ fi
 
 tmp=$(mktemp "${settings}.XXXXXX")
 if jq --arg command "bash \"$target\"" \
-  '.statusLine = {type: "command", command: $command, refreshInterval: 60}' \
+  '.statusLine = {type: "command", command: $command, refreshInterval: 15}' \
   "$settings" >"$tmp"; then
   mv "$tmp" "$settings"
 else

@@ -64,6 +64,12 @@ expected='◆ ~
 cx ▰▱▱▱▱ 29% │ 5h ▱▱▱▱▱ 9% │ 7d ▰▱▱▱▱ 10%'
 assert_eq 'bar lower boundaries' "$expected" "$actual"
 
+# Rate-limit rows show a reset countdown when resets_at is present.
+actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":62,"resets_at":1},"seven_day":{"used_percentage":81,"resets_at":1}},"context_window":{"used_percentage":43}}' | render)
+expected='◆ ~
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% ↻now │ 7d ▰▰▰▰▱ 81% ↻now'
+assert_eq 'rate-limit rows show reset countdown' "$expected" "$actual"
+
 # When a group still overflows a very narrow width it wraps instead of truncating.
 actual=$(printf '%s' "$full" | TERM=dumb COLUMNS=30 "$script")
 expected="◆ demo
