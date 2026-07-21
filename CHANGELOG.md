@@ -1,22 +1,34 @@
 # Changelog
 
 All notable changes to this project are documented here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
+## [1.0.0] - 2026-07-21
 
-- Width-aware layout: the status line reads `COLUMNS` and folds each row onto
-  as many lines as the terminal width needs, so it never truncates to `…`.
-- Stacked rows with fixed breaks — project + Git, chat name, session meta, and
-  the usage gauges — for a predictable vertical order.
-- Reset countdowns on the 5-hour and 7-day rate-limit gauges.
+First stable release.
 
-### Changed
+### Features
 
-- Softened the palette from near-neon tones to a calmer mid-tone aurora.
-- Reordered the gauge row to `cx · 5h · 7d` and placed edits before cost.
-- Lowered the refresh interval from 60s to 15s so countdowns stay current.
+- **Stacked, width-aware layout.** Reads `COLUMNS` from Claude Code and folds
+  each row onto as many lines as the terminal width needs, so nothing is ever
+  truncated to `…` — readable even in a narrow four-up split.
+- **Project + Git row.** Directory name, branch, a dot for tracked changes, and
+  worktree identity. Git is optional and degrades gracefully.
+- **Chat name row.** The session's custom or AI-generated name (`session_name`).
+- **Meta row.** Model and effort level, lines added/removed, session cost, and
+  the active agent.
+- **Usage gauges.** Context window plus 5-hour and 7-day rate limits, each with
+  a reset countdown, communicated by color, bar fill, and percentage together.
+- **Softened aurora palette** tuned for dark terminals — colorful but never neon.
+- **Zero configuration**, one opinionated interface; a 15-second refresh keeps
+  countdowns current.
+- **Small and portable.** Bash 3.2 compatible, a single `jq` pass, no network.
+- **Safe lifecycle.** The installer backs up `settings.json` once before any
+  change and respects `CLAUDE_CONFIG_DIR`; the uninstaller removes only
+  Claurora's entry and script.
 
-[Unreleased]: https://github.com/gokhangunduz/claurora/commits/main
+[Unreleased]: https://github.com/gokhangunduz/claurora/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/gokhangunduz/claurora/releases/tag/v1.0.0
