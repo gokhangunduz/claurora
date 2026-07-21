@@ -16,7 +16,7 @@ assert_eq() {
 }
 
 render() {
-  TERM=dumb "$script"
+  TERM=dumb COLUMNS=200 "$script"
 }
 
 full='{
@@ -24,25 +24,51 @@ full='{
   "model":{"display_name":"Claude Opus 4.8 (1M context)"},
   "effort":{"level":"high"},
   "rate_limits":{
-    "five_hour":{"used_percentage":62.8,"resets_at":1},
-    "seven_day":{"used_percentage":81.2,"resets_at":1}
+    "five_hour":{"used_percentage":62.8},
+    "seven_day":{"used_percentage":81.2}
   },
-  "context_window":{"used_percentage":43.7,"total_input_tokens":437000,"context_window_size":1000000},
+  "context_window":{"used_percentage":43.7},
   "cost":{"total_cost_usd":12.345,"total_lines_added":124,"total_lines_removed":18},
+  "session_name":"my-chat",
   "agent":{"name":"reviewer"}
 }'
 
 actual=$(printf '%s' "$full" | render)
-expected="◆ demo │ Opus 4.8 high │ 5h ▰▰▰▱▱ 62% ↻now │ 7d ▰▰▰▰▱ 81% ↻now │ cx ▰▰▱▱▱ 43% 437k/1.0M │ \$12.35 │ +124/-18 │ @reviewer"
-assert_eq 'full payload' "$expected" "$actual"
+expected="◆ demo · my-chat │ Opus 4.8 high │ \$12.35 +124/-18 │ @reviewer
+5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%"
+assert_eq 'full payload — identity and usage rows' "$expected" "$actual"
+
+# Compact usage keeps the whole line short: a typical session folds to exactly
+# two rows even in a narrow (4-up) terminal — identity on top, bars beneath.
+actual=$(printf '%s' '{
+  "workspace":{"current_dir":"/tmp/demo"},
+  "model":{"display_name":"Claude Opus 4.8"},"effort":{"level":"high"},
+  "rate_limits":{"five_hour":{"used_percentage":62},"seven_day":{"used_percentage":81}},
+  "context_window":{"used_percentage":43},
+  "cost":{"total_cost_usd":12.34}
+}' | TERM=dumb COLUMNS=46 "$script")
+expected='◆ demo │ Opus 4.8 high │ $12.34
+5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%'
+assert_eq 'compact usage folds to two rows at 46 cols' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":99},"seven_day":{"used_percentage":90}},"context_window":{"used_percentage":89}}' | render)
-expected='◆ ~ │ 5h ▰▰▰▰▰ 99% │ 7d ▰▰▰▰▰ 90% │ cx ▰▰▰▰▱ 89%'
+expected='◆ ~
+5h ▰▰▰▰▰ 99% │ 7d ▰▰▰▰▰ 90% │ cx ▰▰▰▰▱ 89%'
 assert_eq 'bars round to the nearest cell' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":9},"seven_day":{"used_percentage":10}},"context_window":{"used_percentage":29}}' | render)
-expected='◆ ~ │ 5h ▱▱▱▱▱ 9% │ 7d ▰▱▱▱▱ 10% │ cx ▰▱▱▱▱ 29%'
+expected='◆ ~
+5h ▱▱▱▱▱ 9% │ 7d ▰▱▱▱▱ 10% │ cx ▰▱▱▱▱ 29%'
 assert_eq 'bar lower boundaries' "$expected" "$actual"
+
+# When a group still overflows a very narrow width it wraps instead of truncating.
+actual=$(printf '%s' "$full" | TERM=dumb COLUMNS=30 "$script")
+expected="◆ demo · my-chat
+Opus 4.8 high
+\$12.35 +124/-18 │ @reviewer
+5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
+cx ▰▰▱▱▱ 43%"
+assert_eq 'very narrow width wraps within groups' "$expected" "$actual"
 
 actual=$(printf '{}' | render)
 assert_eq 'missing optional fields' '◆ ~' "$actual"

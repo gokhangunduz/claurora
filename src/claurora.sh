@@ -14,12 +14,8 @@ parsed=$(jq -r '[
   (.model.display_name // ""),
   (.effort.level // ""),
   (.rate_limits.five_hour.used_percentage // ""),
-  (.rate_limits.five_hour.resets_at // ""),
   (.rate_limits.seven_day.used_percentage // ""),
-  (.rate_limits.seven_day.resets_at // ""),
   (.context_window.used_percentage // ""),
-  (.context_window.total_input_tokens // ""),
-  (.context_window.context_window_size // ""),
   ((.cost.total_cost_usd // 0) * 100 | round),
   (.cost.total_lines_added // 0),
   (.cost.total_lines_removed // 0),
@@ -29,30 +25,37 @@ parsed=$(jq -r '[
 ] | map(tostring | gsub("[\u0000-\u001f\u007f]"; "")) | join("\u001f")' \
   <<<"$payload" 2>/dev/null) || exit 0
 
-IFS=$us read -r cwd model effort five_used five_reset seven_used seven_reset \
-  context_used context_tokens context_max cost_cents added removed worktree session agent \
+IFS=$us read -r cwd model effort five_used seven_used context_used \
+  cost_cents added removed worktree session agent \
   <<<"$parsed"
 
 warn=50; high=75; critical=90
-now=${EPOCHSECONDS:-}
-[[ $now =~ ^[0-9]+$ ]] || now=$(date +%s)
 
+esc=$'\033['
 if [[ ${TERM:-} == dumb ]]; then
   reset=''; muted=''; aqua=''; lavender=''; mint=''; gold=''; amber=''; orange=''; rose=''
 else
-  esc=$'\033['
   reset="${esc}0m"; muted="${esc}38;5;246m"; aqua="${esc}38;5;87m"
   lavender="${esc}38;5;183m"; mint="${esc}38;5;84m"; gold="${esc}38;5;222m"
   amber="${esc}38;5;220m"; orange="${esc}38;5;214m"; rose="${esc}38;5;204m"
 fi
 
-diamond='◆'; dirty='●'; cycle='↻'; full='▰'; empty='▱'
+diamond='◆'; dirty='●'; middot='·'; full='▰'; empty='▱'
 separator='│'; worktree_icon='⑂'; agent_icon='@'
 
-out=''
-add_segment() {
-  if [[ -z $out ]]; then out=$1; else out+=" ${muted}${separator}${reset} $1"; fi
-}
+# Available width from Claude Code (v2.1.153+); fall back to a wide default so
+# each group stays on a single line when the terminal size is unknown.
+cols=${COLUMNS:-}
+[[ $cols =~ ^[0-9]+$ && $cols -gt 0 ]] || cols=200
+
+sep=" ${muted}${separator}${reset} "; sep_w=3
+
+# Two segment groups: identity (who/where/what) and usage (how much consumed).
+# Each group is laid out independently and wraps to more physical lines when it
+# would exceed the terminal width, so nothing is ever truncated to "…".
+identity=(); usage=()
+add_identity() { identity[${#identity[@]}]=$1; }
+add_usage() { usage[${#usage[@]}]=$1; }
 
 to_int() {
   if [[ $1 =~ ^[0-9]+([.][0-9]+)?$ ]]; then number=${1%%.*}; else number=''; fi
@@ -63,26 +66,6 @@ tone_for() {
   elif (( $1 >= high )); then tone=$orange
   elif (( $1 >= warn )); then tone=$amber
   else tone=$mint
-  fi
-}
-
-format_tokens() {
-  if (( $1 >= 1000000 )); then formatted="$(( $1 / 1000000 )).$(( ($1 % 1000000) / 100000 ))M"
-  elif (( $1 >= 1000 )); then formatted="$(( ($1 + 500) / 1000 ))k"
-  else formatted=$1
-  fi
-}
-
-countdown() {
-  countdown_text=''
-  to_int "$1"; [[ -n $number ]] || return
-  local remaining=$(( number - now )) minutes hours days
-  if (( remaining <= 0 )); then countdown_text='now'; return; fi
-  minutes=$(( remaining / 60 )); hours=$(( minutes / 60 )); days=$(( hours / 24 ))
-  hours=$(( hours % 24 )); minutes=$(( minutes % 60 ))
-  if (( days > 0 )); then countdown_text="${days}d${hours}h"
-  elif (( hours > 0 )); then countdown_text="${hours}h${minutes}m"
-  else countdown_text="${minutes}m"
   fi
 }
 
@@ -97,13 +80,31 @@ progress_bar() {
 }
 
 add_rate() {
-  local label=$1 raw=$2 reset_at=$3 value
+  local label=$1 raw=$2 value
   to_int "$raw"; [[ -n $number ]] || return
   value=$number; tone_for "$value"; progress_bar "$value"
   segment="${muted}${label} ${tone}${bar}${reset} ${tone}${value}%${reset}"
-  countdown "$reset_at"
-  [[ -n $countdown_text ]] && segment+=" ${muted}${cycle}${countdown_text}${reset}"
-  add_segment "$segment"
+  add_usage "$segment"
+}
+
+# Visible width of a segment: strip ANSI color codes, count remaining columns.
+visible_width() { local plain=${1//"$esc"[0-9;]*m/}; width=${#plain}; }
+
+# Greedy word-wrap the given segments to at most $cols columns per line.
+wrap() {
+  block=''
+  local line='' line_w=0 seg
+  for seg in "$@"; do
+    visible_width "$seg"
+    if [[ -z $line ]]; then
+      line=$seg; line_w=$width
+    elif (( line_w + sep_w + width <= cols )); then
+      line+="$sep$seg"; line_w=$(( line_w + sep_w + width ))
+    else
+      block+="$line"$'\n'; line=$seg; line_w=$width
+    fi
+  done
+  [[ -n $line ]] && block+="$line"
 }
 
 dir=${cwd%/}; dir=${dir##*/}; [[ -n $dir ]] || dir='~'
@@ -126,40 +127,43 @@ if [[ -n $branch ]]; then
   (( git_dirty )) && project+=" ${orange}${dirty}${reset}"
 fi
 [[ -n $worktree ]] && project+=" ${lavender}${worktree_icon}${worktree}${reset}"
-add_segment "$project"
+[[ -n $session ]] && project+=" ${muted}${middot} ${session}${reset}"
+add_identity "$project"
 
 if [[ -n $model ]]; then
   model=${model#Claude }
   case $model in *' context)') model=${model%%' ('*} ;; esac
   segment="${lavender}${model}${reset}"
   [[ -n $effort ]] && segment+=" ${gold}${effort}${reset}"
-  add_segment "$segment"
+  add_identity "$segment"
 fi
 
-add_rate '5h' "$five_used" "$five_reset"
-add_rate '7d' "$seven_used" "$seven_reset"
+add_rate '5h' "$five_used"
+add_rate '7d' "$seven_used"
 
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
   segment="${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
-  if [[ $context_tokens =~ ^[0-9]+$ && $context_max =~ ^[0-9]+$ && $context_max -gt 0 ]]; then
-    format_tokens "$context_tokens"; current=$formatted
-    format_tokens "$context_max"; segment+=" ${muted}${current}/${formatted}${reset}"
-  fi
-  add_segment "$segment"
+  add_usage "$segment"
 fi
 
 if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
   segment="${gold}\$$(( cost_cents / 100 )).${cents}${reset}"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
-    segment+=" ${muted}${separator}${reset} ${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
+    segment+=" ${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
   fi
-  add_segment "$segment"
+  add_identity "$segment"
 fi
 
-[[ -n $agent ]] && add_segment "${aqua}${agent_icon}${agent}${reset}"
-[[ -n $session ]] && add_segment "${muted}${session}${reset}"
+[[ -n $agent ]] && add_identity "${aqua}${agent_icon}${agent}${reset}"
 
-printf '%s' "$out"
+output=''
+if (( ${#identity[@]} > 0 )); then wrap "${identity[@]}"; output=$block; fi
+if (( ${#usage[@]} > 0 )); then
+  wrap "${usage[@]}"
+  if [[ -n $output ]]; then output+=$'\n'"$block"; else output=$block; fi
+fi
+
+printf '%s' "$output"
