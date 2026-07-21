@@ -1,6 +1,15 @@
+<div align="center">
+
 # Claurora
 
-A luminous, compact status line for Claude Code.
+**A luminous, width-aware status line for [Claude Code](https://claude.com/claude-code).**
+
+[![CI](https://github.com/gokhangunduz/claurora/actions/workflows/ci.yml/badge.svg)](https://github.com/gokhangunduz/claurora/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-informational.svg)](LICENSE)
+![Bash 3.2+](https://img.shields.io/badge/bash-3.2%2B-4EAA25?logo=gnubash&logoColor=white)
+![Dependencies: jq](https://img.shields.io/badge/deps-jq-blue.svg)
+
+</div>
 
 ```text
 ◆ demo main
@@ -9,32 +18,36 @@ Opus 4.8 high │ +124/-18 │ $12.35
 cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% ↻2h │ 7d ▰▰▰▰▱ 81% ↻3d11h
 ```
 
-Claurora favors one polished interface over a collection of duplicated renderers. It parses Claude Code's payload once, performs at most one optional Git call, and hides unavailable values instead of presenting them as zero.
+Claurora favors one polished interface over a collection of duplicated renderers. It parses Claude Code's payload once, makes at most one optional Git call, and hides unavailable values instead of presenting them as zero.
 
-The status line is stacked into rows — project and Git, then the chat name, then session meta (model, edits, cost), then the context and rate-limit gauges. It reads `COLUMNS` from Claude Code and folds each row onto as many lines as the width needs, so a narrow terminal in a four-up split stays readable and never truncates to `…`.
+The line is stacked into rows — project and Git, the chat name, session meta, then the gauges. It reads `COLUMNS` from Claude Code and folds each row onto as many lines as the width needs, so a narrow terminal in a four-up split stays readable and **never truncates to `…`**.
 
-## Highlights
+## Anatomy
 
-- Model and live effort level
-- Five-hour and seven-day usage with reset countdowns
-- Color-graded context gauge
-- Git branch, tracked-change indicator, and worktree identity
-- Session cost, edit counts, agent, and session name
-- Width-aware layout that folds instead of truncating
-- Zero configuration and one opinionated interface
-- Bash 3.2 compatibility for macOS
+Each row is independent, and any element hides when its data is absent.
+
+| Row | Example | Shows |
+| --- | --- | --- |
+| Project | `◆ demo main ●` | Directory, Git branch, and a dot when the tree has tracked changes |
+| Chat name | `my-chat` | The session's custom or AI-generated name (`session_name`) |
+| Meta | `Opus 4.8 high │ +124/-18 │ $12.35` | Model and effort, lines added/removed, session cost, and any agent |
+| Gauges | `cx ▰▰▱▱▱ 43% │ 5h … ↻2h │ 7d … ↻3d11h` | Context window, plus 5-hour and 7-day rate limits with reset countdowns |
+
+Usage is communicated three ways at once — color, bar fill, and a numeric percentage — so it never depends on color alone.
+
+## Requirements
+
+- [Claude Code](https://claude.com/claude-code) **v2.1.153+** (for width-aware layout via `COLUMNS`)
+- `bash` 3.2+ and [`jq`](https://jqlang.org/)
+- `git` is optional; the project row falls back gracefully without it
 
 ## Install
-
-Requires `bash` and `jq`; Git is optional.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gokhangunduz/claurora/main/install.sh | bash
 ```
 
-Restart Claude Code after installation.
-
-To install from a clone:
+Or from a clone:
 
 ```bash
 git clone https://github.com/gokhangunduz/claurora.git
@@ -42,11 +55,17 @@ cd claurora
 bash install.sh
 ```
 
-Claurora uses a 15-second refresh interval so the reset countdowns stay current. The installer creates `~/.claude/settings.json.claurora-backup` once and removes active `ccline` files after Claurora is configured successfully.
+Restart Claude Code after installing.
 
-## Aurora palette
+The installer copies `claurora.sh` into your Claude config directory, points `statusLine` at it with a 15-second refresh interval, and backs up your settings to `settings.json.claurora-backup` once before making any change. It respects `CLAUDE_CONFIG_DIR` if you set it.
 
-Claurora uses a softened, dark-terminal palette — colorful but never neon — with redundant state cues: usage is communicated by color, bar fill, and a numeric percentage rather than color alone.
+## How it works
+
+Claude Code pipes [status-line JSON](https://code.claude.com/docs/en/statusline) to Claurora on every event — a new message, `/compact`, a permission-mode change — and the 15-second timer keeps the reset countdowns current while the session is idle. The script never calls the network and does not consume API tokens.
+
+## Palette
+
+A softened, dark-terminal palette — colorful but never neon.
 
 | Role | ANSI 256 | Hex |
 | --- | ---: | --- |
@@ -59,14 +78,14 @@ Claurora uses a softened, dark-terminal palette — colorful but never neon — 
 | High orange | `215` | `#ffaf87` |
 | Critical coral | `210` | `#ff8787` |
 
-## Develop
+## Development
 
 ```bash
 shellcheck src/claurora.sh install.sh uninstall.sh tests/*.sh
 bash tests/test.sh && bash tests/install.sh
 ```
 
-The implementation follows the current [Claude Code status-line payload](https://code.claude.com/docs/en/statusline). Product ideas were informed by [ccline](https://github.com/akaribrahim/ccline), an MIT-licensed Claude Code status line; Claurora is a new implementation with a smaller architecture and different visual direction.
+Both run in CI on every push. See [CONTRIBUTING.md](CONTRIBUTING.md) for the design constraints (Bash 3.2, one-pass parsing, one opinionated interface).
 
 ## Uninstall
 
@@ -74,8 +93,12 @@ The implementation follows the current [Claude Code status-line payload](https:/
 curl -fsSL https://raw.githubusercontent.com/gokhangunduz/claurora/main/uninstall.sh | bash
 ```
 
-The uninstaller removes only Claurora's Claude Code status-line entry and script.
+The uninstaller removes only Claurora's status-line entry and script; your backup is left in place.
+
+## Acknowledgements
+
+The implementation follows the current [Claude Code status-line payload](https://code.claude.com/docs/en/statusline). Product ideas were informed by [ccline](https://github.com/akaribrahim/ccline), an MIT-licensed status line; Claurora is a separate implementation with a smaller architecture and a different visual direction.
 
 ## License
 
-MIT
+[MIT](LICENSE) © Gökhan Gündüz
