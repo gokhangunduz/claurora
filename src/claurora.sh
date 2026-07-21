@@ -40,7 +40,7 @@ else
   amber="${esc}38;5;220m"; orange="${esc}38;5;214m"; rose="${esc}38;5;204m"
 fi
 
-diamond='◆'; dirty='●'; middot='·'; full='▰'; empty='▱'
+diamond='◆'; dirty='●'; full='▰'; empty='▱'
 separator='│'; worktree_icon='⑂'; agent_icon='@'
 
 # Available width from Claude Code (v2.1.153+); fall back to a wide default so
@@ -131,7 +131,7 @@ fi
 
 # Chat name (session_name) sits on its own row beneath the project.
 session_line=''
-[[ -n $session ]] && session_line="${muted}${middot} ${session}${reset}"
+[[ -n $session ]] && session_line="${muted}${session}${reset}"
 
 if [[ -n $model ]]; then
   model=${model#Claude }

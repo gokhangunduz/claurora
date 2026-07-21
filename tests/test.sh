@@ -35,7 +35,7 @@ full='{
 
 actual=$(printf '%s' "$full" | render)
 expected="◆ demo
-· my-chat
+my-chat
 Opus 4.8 high │ \$12.35 +124/-18 │ @reviewer
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%"
 assert_eq 'full payload — stacked rows' "$expected" "$actual"
@@ -49,7 +49,7 @@ actual=$(printf '%s' '{
   "cost":{"total_cost_usd":12.34},"session_name":"tasarim-yenilik"
 }' | TERM=dumb COLUMNS=46 "$script")
 expected='◆ demo
-· tasarim-yenilik
+tasarim-yenilik
 Opus 4.8 high │ $12.34
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%'
 assert_eq 'chat name gets its own row, meta and bars follow' "$expected" "$actual"
@@ -67,7 +67,7 @@ assert_eq 'bar lower boundaries' "$expected" "$actual"
 # When a group still overflows a very narrow width it wraps instead of truncating.
 actual=$(printf '%s' "$full" | TERM=dumb COLUMNS=30 "$script")
 expected="◆ demo
-· my-chat
+my-chat
 Opus 4.8 high
 \$12.35 +124/-18 │ @reviewer
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
