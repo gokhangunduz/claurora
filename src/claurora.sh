@@ -50,11 +50,12 @@ cols=${COLUMNS:-}
 
 sep=" ${muted}${separator}${reset} "; sep_w=3
 
-# Two segment groups: identity (who/where/what) and usage (how much consumed).
-# Each group is laid out independently and wraps to more physical lines when it
-# would exceed the terminal width, so nothing is ever truncated to "…".
-identity=(); usage=()
-add_identity() { identity[${#identity[@]}]=$1; }
+# The status line is stacked into rows with fixed breaks: project (with Git),
+# chat name, session meta (model, cost), then usage bars. Each row is laid out
+# independently and wraps to more physical lines when it would exceed the
+# terminal width, so nothing is ever truncated to "…".
+meta=(); usage=()
+add_meta() { meta[${#meta[@]}]=$1; }
 add_usage() { usage[${#usage[@]}]=$1; }
 
 to_int() {
@@ -127,15 +128,17 @@ if [[ -n $branch ]]; then
   (( git_dirty )) && project+=" ${orange}${dirty}${reset}"
 fi
 [[ -n $worktree ]] && project+=" ${lavender}${worktree_icon}${worktree}${reset}"
-[[ -n $session ]] && project+=" ${muted}${middot} ${session}${reset}"
-add_identity "$project"
+
+# Chat name (session_name) sits on its own row beneath the project.
+session_line=''
+[[ -n $session ]] && session_line="${muted}${middot} ${session}${reset}"
 
 if [[ -n $model ]]; then
   model=${model#Claude }
   case $model in *' context)') model=${model%%' ('*} ;; esac
   segment="${lavender}${model}${reset}"
   [[ -n $effort ]] && segment+=" ${gold}${effort}${reset}"
-  add_identity "$segment"
+  add_meta "$segment"
 fi
 
 add_rate '5h' "$five_used"
@@ -154,16 +157,20 @@ if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
     segment+=" ${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
   fi
-  add_identity "$segment"
+  add_meta "$segment"
 fi
 
-[[ -n $agent ]] && add_identity "${aqua}${agent_icon}${agent}${reset}"
+[[ -n $agent ]] && add_meta "${aqua}${agent_icon}${agent}${reset}"
 
 output=''
-if (( ${#identity[@]} > 0 )); then wrap "${identity[@]}"; output=$block; fi
-if (( ${#usage[@]} > 0 )); then
-  wrap "${usage[@]}"
-  if [[ -n $output ]]; then output+=$'\n'"$block"; else output=$block; fi
-fi
+append_block() {
+  [[ -n $1 ]] || return
+  if [[ -n $output ]]; then output+=$'\n'"$1"; else output=$1; fi
+}
+
+wrap "$project"; append_block "$block"
+[[ -n $session_line ]] && { wrap "$session_line"; append_block "$block"; }
+(( ${#meta[@]} > 0 )) && { wrap "${meta[@]}"; append_block "$block"; }
+(( ${#usage[@]} > 0 )) && { wrap "${usage[@]}"; append_block "$block"; }
 
 printf '%s' "$output"

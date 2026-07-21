@@ -34,22 +34,25 @@ full='{
 }'
 
 actual=$(printf '%s' "$full" | render)
-expected="◆ demo · my-chat │ Opus 4.8 high │ \$12.35 +124/-18 │ @reviewer
+expected="◆ demo
+· my-chat
+Opus 4.8 high │ \$12.35 +124/-18 │ @reviewer
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%"
-assert_eq 'full payload — identity and usage rows' "$expected" "$actual"
+assert_eq 'full payload — stacked rows' "$expected" "$actual"
 
-# Compact usage keeps the whole line short: a typical session folds to exactly
-# two rows even in a narrow (4-up) terminal — identity on top, bars beneath.
+# Project (with branch) and chat name each get their own row; meta and bars follow.
 actual=$(printf '%s' '{
   "workspace":{"current_dir":"/tmp/demo"},
   "model":{"display_name":"Claude Opus 4.8"},"effort":{"level":"high"},
   "rate_limits":{"five_hour":{"used_percentage":62},"seven_day":{"used_percentage":81}},
   "context_window":{"used_percentage":43},
-  "cost":{"total_cost_usd":12.34}
+  "cost":{"total_cost_usd":12.34},"session_name":"tasarim-yenilik"
 }' | TERM=dumb COLUMNS=46 "$script")
-expected='◆ demo │ Opus 4.8 high │ $12.34
+expected='◆ demo
+· tasarim-yenilik
+Opus 4.8 high │ $12.34
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%'
-assert_eq 'compact usage folds to two rows at 46 cols' "$expected" "$actual"
+assert_eq 'chat name gets its own row, meta and bars follow' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":99},"seven_day":{"used_percentage":90}},"context_window":{"used_percentage":89}}' | render)
 expected='◆ ~
@@ -63,12 +66,13 @@ assert_eq 'bar lower boundaries' "$expected" "$actual"
 
 # When a group still overflows a very narrow width it wraps instead of truncating.
 actual=$(printf '%s' "$full" | TERM=dumb COLUMNS=30 "$script")
-expected="◆ demo · my-chat
+expected="◆ demo
+· my-chat
 Opus 4.8 high
 \$12.35 +124/-18 │ @reviewer
 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
 cx ▰▰▱▱▱ 43%"
-assert_eq 'very narrow width wraps within groups' "$expected" "$actual"
+assert_eq 'very narrow width wraps within rows' "$expected" "$actual"
 
 actual=$(printf '{}' | render)
 assert_eq 'missing optional fields' '◆ ~' "$actual"
