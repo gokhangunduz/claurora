@@ -46,18 +46,18 @@ Claurora uses a one-minute refresh interval. The installer creates `~/.claude/se
 
 ## Aurora palette
 
-Claurora uses a dark-terminal palette with redundant state cues: usage is communicated by color, bar fill, and a numeric percentage rather than color alone.
+Claurora uses a softened, dark-terminal palette — colorful but never neon — with redundant state cues: usage is communicated by color, bar fill, and a numeric percentage rather than color alone.
 
 | Role | ANSI 256 | Hex |
 | --- | ---: | --- |
 | Muted labels | `246` | `#949494` |
-| Project aqua | `87` | `#5fffff` |
-| Model lavender | `183` | `#d7afff` |
-| Safe mint | `84` | `#5fff87` |
+| Project cyan | `116` | `#87d7d7` |
+| Model periwinkle | `147` | `#afafff` |
+| Safe green | `114` | `#87d787` |
 | Cost and effort gold | `222` | `#ffd787` |
-| Warning amber | `220` | `#ffd700` |
-| High orange | `214` | `#ffaf00` |
-| Critical rose | `204` | `#ff5f87` |
+| Warning gold | `221` | `#ffd75f` |
+| High orange | `215` | `#ffaf87` |
+| Critical coral | `210` | `#ff8787` |
 
 ## Develop
 

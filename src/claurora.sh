@@ -35,9 +35,9 @@ esc=$'\033['
 if [[ ${TERM:-} == dumb ]]; then
   reset=''; muted=''; aqua=''; lavender=''; mint=''; gold=''; amber=''; orange=''; rose=''
 else
-  reset="${esc}0m"; muted="${esc}38;5;246m"; aqua="${esc}38;5;87m"
-  lavender="${esc}38;5;183m"; mint="${esc}38;5;84m"; gold="${esc}38;5;222m"
-  amber="${esc}38;5;220m"; orange="${esc}38;5;214m"; rose="${esc}38;5;204m"
+  reset="${esc}0m"; muted="${esc}38;5;246m"; aqua="${esc}38;5;116m"
+  lavender="${esc}38;5;147m"; mint="${esc}38;5;114m"; gold="${esc}38;5;222m"
+  amber="${esc}38;5;221m"; orange="${esc}38;5;215m"; rose="${esc}38;5;210m"
 fi
 
 diamond='◆'; dirty='●'; full='▰'; empty='▱'
