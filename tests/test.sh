@@ -36,8 +36,8 @@ full='{
 actual=$(printf '%s' "$full" | render)
 expected="◆ demo
 my-chat
-Opus 4.8 high │ \$12.35 +124/-18 │ @reviewer
-5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%"
+Opus 4.8 high │ +124/-18 │ \$12.35 │ @reviewer
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%"
 assert_eq 'full payload — stacked rows' "$expected" "$actual"
 
 # Project (with branch) and chat name each get their own row; meta and bars follow.
@@ -51,27 +51,27 @@ actual=$(printf '%s' '{
 expected='◆ demo
 tasarim-yenilik
 Opus 4.8 high │ $12.34
-5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%'
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%'
 assert_eq 'chat name gets its own row, meta and bars follow' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":99},"seven_day":{"used_percentage":90}},"context_window":{"used_percentage":89}}' | render)
 expected='◆ ~
-5h ▰▰▰▰▰ 99% │ 7d ▰▰▰▰▰ 90% │ cx ▰▰▰▰▱ 89%'
+cx ▰▰▰▰▱ 89% │ 5h ▰▰▰▰▰ 99% │ 7d ▰▰▰▰▰ 90%'
 assert_eq 'bars round to the nearest cell' "$expected" "$actual"
 
 actual=$(printf '%s' '{"rate_limits":{"five_hour":{"used_percentage":9},"seven_day":{"used_percentage":10}},"context_window":{"used_percentage":29}}' | render)
 expected='◆ ~
-5h ▱▱▱▱▱ 9% │ 7d ▰▱▱▱▱ 10% │ cx ▰▱▱▱▱ 29%'
+cx ▰▱▱▱▱ 29% │ 5h ▱▱▱▱▱ 9% │ 7d ▰▱▱▱▱ 10%'
 assert_eq 'bar lower boundaries' "$expected" "$actual"
 
 # When a group still overflows a very narrow width it wraps instead of truncating.
 actual=$(printf '%s' "$full" | TERM=dumb COLUMNS=30 "$script")
 expected="◆ demo
 my-chat
-Opus 4.8 high
-\$12.35 +124/-18 │ @reviewer
-5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
-cx ▰▰▱▱▱ 43%"
+Opus 4.8 high │ +124/-18
+\$12.35 │ @reviewer
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62%
+7d ▰▰▰▰▱ 81%"
 assert_eq 'very narrow width wraps within rows' "$expected" "$actual"
 
 actual=$(printf '{}' | render)

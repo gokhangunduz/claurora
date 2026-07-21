@@ -3,13 +3,15 @@
 A luminous, compact status line for Claude Code.
 
 ```text
-◆ demo main │ Opus 4.8 high │ $12.35 +124/-18
-5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81% │ cx ▰▰▱▱▱ 43%
+◆ demo main
+my-chat
+Opus 4.8 high │ +124/-18 │ $12.35
+cx ▰▰▱▱▱ 43% │ 5h ▰▰▰▱▱ 62% │ 7d ▰▰▰▰▱ 81%
 ```
 
 Claurora favors one polished interface over a collection of duplicated renderers. It parses Claude Code's payload once, performs at most one optional Git call, and hides unavailable values instead of presenting them as zero.
 
-The status line is laid out in two groups — **identity** (project, Git, model, cost) on top and **usage** (five-hour, seven-day, and context gauges) beneath. It reads `COLUMNS` from Claude Code and folds each group onto as many rows as the width needs, so a narrow terminal in a four-up split stays readable and never truncates to `…`.
+The status line is stacked into rows — project and Git, then the chat name, then session meta (model, edits, cost), then the context and rate-limit gauges. It reads `COLUMNS` from Claude Code and folds each row onto as many lines as the width needs, so a narrow terminal in a four-up split stays readable and never truncates to `…`.
 
 ## Highlights
 

@@ -141,23 +141,21 @@ if [[ -n $model ]]; then
   add_meta "$segment"
 fi
 
-add_rate '5h' "$five_used"
-add_rate '7d' "$seven_used"
-
 to_int "$context_used"
 if [[ -n $number ]]; then
   context=$number; tone_for "$context"; progress_bar "$context"
-  segment="${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
-  add_usage "$segment"
+  add_usage "${muted}cx ${tone}${bar}${reset} ${tone}${context}%${reset}"
 fi
+
+add_rate '5h' "$five_used"
+add_rate '7d' "$seven_used"
 
 if [[ $cost_cents =~ ^[0-9]+$ && $cost_cents -gt 0 ]]; then
   cents=$(( cost_cents % 100 )); printf -v cents '%02d' "$cents"
-  segment="${gold}\$$(( cost_cents / 100 )).${cents}${reset}"
   if [[ $added =~ ^[0-9]+$ && $removed =~ ^[0-9]+$ && ( $added -gt 0 || $removed -gt 0 ) ]]; then
-    segment+=" ${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
+    add_meta "${mint}+${added}${reset}${muted}/${reset}${rose}-${removed}${reset}"
   fi
-  add_meta "$segment"
+  add_meta "${gold}\$$(( cost_cents / 100 )).${cents}${reset}"
 fi
 
 [[ -n $agent ]] && add_meta "${aqua}${agent_icon}${agent}${reset}"
